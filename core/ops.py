@@ -118,16 +118,26 @@ def logsumexp(x,axis=None,keepdims=True):
 def softmax(x,axis=-1):
     return exp(subtract(x,max_(x,axis=axis,keepdims=True)))/sum_(exp(subtract(x,max_(x,axis=axis,keepdims=True))),axis=axis,keepdims=True)
 
-def finite_difference(f,x,epsilon=1e-5):
+def finite_difference(f,x,epsilon=1e-3):
+    if x.ndim==0:
+        d=(f(x+epsilon)-f(x-epsilon))/(2*epsilon)
+        return d
+    
     d=zeros(get_shape(x),get_dtype(x))
 
-    for i in range(x.size):
+    x_flat=flatten(x)
+    d_flat=flatten(d)
+
+    for i in range(x_flat.size):
         x_copy=x.copy()
-        x_copy.flat[i]+=epsilon
+        x_copy_flat=flatten(x_copy)
+
+        x_copy_flat[i]+=epsilon
         plus=f(x_copy)
-        x_copy.flat[i]-=2*epsilon
+
+        x_copy_flat[i]-=2*epsilon
         minus=f(x_copy)
 
-        d[i]=(plus-minus)/(2*epsilon)
+        d_flat[i]=(plus-minus)/(2*epsilon)
 
     return d

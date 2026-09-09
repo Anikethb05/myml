@@ -1,4 +1,5 @@
 from core.ops import *
+import numpy as np
 
 class Tensor:
     def __init__(self,data,op=None,parents=(),requires_grad=False):
@@ -14,7 +15,8 @@ class Tensor:
         result=add(self.data,other.data)
         return Tensor(result,
                       op='add',
-                      parents=(self,other))
+                      parents=(self,other),
+                      requires_grad=self.requires_grad or other.requires_grad)
 
     def __mul__(self,other):
         if not isinstance(other, Tensor):
@@ -22,7 +24,8 @@ class Tensor:
         result=multiply(self.data,other.data)
         return Tensor(result,
                       op='mul',
-                      parents=(self,other))
+                      parents=(self,other),
+                      requires_grad=self.requires_grad or other.requires_grad)
 
     def __sub__(self,other):
         if not isinstance(other, Tensor):
@@ -30,7 +33,8 @@ class Tensor:
         result=subtract(self.data,other.data)
         return Tensor(result,
                       op='sub',
-                      parents=(self,other))
+                      parents=(self,other),
+                      requires_grad=self.requires_grad or other.requires_grad)
 
     def __truediv__(self,other):
         if not isinstance(other, Tensor):
@@ -38,65 +42,139 @@ class Tensor:
         result=divide(self.data,other.data)
         return Tensor(result,
                       op='div',
-                      parents=(self,other))
+                      parents=(self,other),
+                      requires_grad=self.requires_grad or other.requires_grad)
 
     def __neg__(self):
         result=negate(self.data)
         return Tensor(result,
                       op='neg',
-                      parents=(self,))
+                      parents=(self,),
+                      requires_grad=self.requires_grad)
 
     def __pow__(self,exponent):
         result=power(self.data,exponent)
         return Tensor(result,
                       op='pow',
-                      parents=(self,exponent))
+                      parents=(self,exponent),
+                      requires_grad=self.requires_grad)
+
+    def log(self):
+          result=np.log(self.data)
+          return Tensor(result,
+                        op='log',
+                        parents=(self,),
+                        requires_grad=self.requires_grad)
+
+    def exp(self):
+          result=np.exp(self.data)
+          return Tensor(result,
+                        op='exp',
+                        parents=(self,),
+                        requires_grad=self.requires_grad)
 
     def backward(self):
-        if self.grad == 0:
-            self.grad = 1
+        self.grad = 1
 
-        match self.op:
-            case 'mul':
-                    left, right=self.parents
-                    left.grad+=self.grad*right.data
-                    right.grad+=self.grad*left.data
+        visited=set()
+        topology=[]
 
-                    left.backward()
-                    right.backward()
-                    
-            case 'add':
-                    left,right=self.parents
-                    left.grad+=self.grad
-                    right.grad+=self.grad
+        self.build_topology(visited,topology)
 
-                    left.backward()
-                    right.backward()
+        topology.reverse()
 
-            case 'sub':
-                    left,right=self.parents
-                    left.grad+=self.grad
-                    right.grad-=self.grad
+        for node in topology:
 
-                    left.backward()
-                    right.backward()
+            match node.op:
+                case 'mul':
+                        left, right=node.parents
+                        if left.requires_grad:
+                            left.grad+=node.grad*right.data
+                        if right.requires_grad:
+                            right.grad+=node.grad*left.data
 
-            case 'div':
-                    left,right=self.parents
-                    left.grad+=self.grad*(1/right.data)
-                    right.grad-=self.grad*(left.data/right.data**2)
+                        # left.backward()
+                        # right.backward()
+                        
+                case 'add':
+                        left,right=node.parents
+                        if left.requires_grad:
+                            left.grad+=node.grad
+                        if right.requires_grad:
+                            right.grad+=node.grad
 
-                    left.backward()
-                    right.backward()
+                        # left.backward()
+                        # right.backward()
 
-            case 'pow':
-                    left,exponent=self.parents
-                    left.grad+=self.grad*exponent*left.data**(exponent-1)
+                case 'sub':
+                        left,right=node.parents
+                        if left.requires_grad:
+                            left.grad+=node.grad
+                        if right.requires_grad:
+                            right.grad-=node.grad
 
-                    left.backward()
+                        # left.backward()
+                        # right.backward()
 
-            case 'neg':
-                    left=self.parents[0]
-                    left.grad-=self.grad
+                case 'div':
+                        left,right=node.parents
+                        if left.requires_grad:
+                            left.grad+=node.grad*(1/right.data)
+                        if right.requires_grad:
+                            right.grad-=node.grad*(left.data/right.data**2)
 
-                    left.backward()
+                        # left.backward()
+                        # right.backward()
+
+                case 'pow':
+                        left,exponent=node.parents
+                        if left.requires_grad:
+                            left.grad+=node.grad*exponent*left.data**(exponent-1)
+
+                        # left.backward()
+
+                case 'neg':
+                        left=node.parents[0]
+                        if left.requires_grad:
+                            left.grad-=node.grad
+
+                        # left.backward()
+                
+                case 'log':
+                        left=node.parents[0]
+                        if left.requires_grad:
+                              left.grad+=node.grad*(1/left.data)
+
+                        # left.backward()
+
+                case 'exp':
+                        left=node.parents[0]
+                        if left.requires_grad:
+                              left.grad+=node.grad*node.data
+
+                        # left.backward()
+
+    def build_topology(self,visited,topology):
+            if visited is None:
+                  visited=set()
+
+            if topology is None:
+                  topology=[]
+
+            visited.add(self)
+
+            for parent in self.parents:
+                    if parent not in visited \
+                    and type(parent) is Tensor:  # added to check if parent is a Tensor for pow
+                        parent.build_topology(visited,topology)
+
+            topology.append(self)
+
+def gradient_check(f,x):
+    numerical_grad=finite_difference(f,x.data)
+    x.grad = 0 # done to prevent accumulation of gradients from previous calls
+    y=f(x)
+    y.backward()
+    auto_grad=x.grad
+
+    return abs(numerical_grad-auto_grad)<=1e-4

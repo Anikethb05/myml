@@ -1,13 +1,10 @@
-from core.tensor import Tensor
+from core.tensor import *
 from core.ops import *
 import numpy as np
 
-x = Tensor(2.0, requires_grad=True)
+def f(x):
+    return x**2
 
-a = x * 3
-b = x * 4
-z = a + b
+x = Tensor(create_scalar(2.0, format='float32'), requires_grad=True)
 
-z.backward()
-
-print(x.grad)
+print(gradient_check(f, x))
