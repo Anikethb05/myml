@@ -3,8 +3,11 @@ from core.ops import *
 import numpy as np
 
 x = Tensor(2.0, requires_grad=True)
-y = x * 3
 
-y.backward()
+a = x * 3
+b = x * 4
+z = a + b
 
-print(y.grad == 1)
+z.backward()
+
+print(x.grad)
