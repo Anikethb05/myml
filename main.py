@@ -1,10 +1,17 @@
 from core.tensor import *
 from core.ops import *
-import numpy as np
 
-def f(x):
-    return x**2
+x = Tensor(
+    create_matrix([[1, 2, 3], [4, 5, 6]], format='float32'),
+    requires_grad=True
+)
 
-x = Tensor(create_scalar(2.0, format='float32'), requires_grad=True)
+grad = create_matrix(
+    [[1, 2, 3], [4, 5, 6]],
+    format='float32'
+)
 
-print(gradient_check(f, x))
+result = unbroadcast(grad, (3,))
+
+print(result)
+print(result.shape)

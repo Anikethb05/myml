@@ -60,18 +60,18 @@ class Tensor:
                       requires_grad=self.requires_grad)
 
     def log(self):
-          result=np.log(self.data)
-          return Tensor(result,
-                        op='log',
-                        parents=(self,),
-                        requires_grad=self.requires_grad)
+        result=np.log(self.data)
+        return Tensor(result,
+                    op='log',
+                    parents=(self,),
+                    requires_grad=self.requires_grad)
 
     def exp(self):
-          result=np.exp(self.data)
-          return Tensor(result,
-                        op='exp',
-                        parents=(self,),
-                        requires_grad=self.requires_grad)
+        result=np.exp(self.data)
+        return Tensor(result,
+                    op='exp',
+                    parents=(self,),
+                    requires_grad=self.requires_grad)
 
     def backward(self):
         self.grad = 1
@@ -155,20 +155,21 @@ class Tensor:
                         # left.backward()
 
     def build_topology(self,visited,topology):
-            if visited is None:
-                  visited=set()
+        if visited is None:
+                visited=set()
 
-            if topology is None:
-                  topology=[]
+        if topology is None:
+                topology=[]
 
-            visited.add(self)
+        visited.add(self)
 
-            for parent in self.parents:
-                    if parent not in visited \
-                    and type(parent) is Tensor:  # added to check if parent is a Tensor for pow
-                        parent.build_topology(visited,topology)
+        for parent in self.parents:
+                if parent not in visited \
+                and type(parent) is Tensor:  # added to check if parent is a Tensor for pow
+                    parent.build_topology(visited,topology)
 
-            topology.append(self)
+        topology.append(self)
+        
 
 def gradient_check(f,x):
     numerical_grad=finite_difference(f,x.data)
@@ -178,3 +179,19 @@ def gradient_check(f,x):
     auto_grad=x.grad
 
     return abs(numerical_grad-auto_grad)<=1e-4
+
+def unbroadcast(grad,shape):
+    child_shape=get_shape(grad)
+
+    a=get_ndim(grad)
+    b=len(shape)
+
+    while a>b:
+        grad=sum_(grad,axis=0,keepdims=False)
+        a-=1
+
+    for i in range(len(shape)):
+        if shape[i]==1:
+            grad=sum_(grad,axis=i,keepdims=True)
+
+    return grad
