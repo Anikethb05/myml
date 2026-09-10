@@ -2,16 +2,21 @@ from core.tensor import *
 from core.ops import *
 
 x = Tensor(
-    create_matrix([[1, 2, 3], [4, 5, 6]], format='float32'),
+    create_matrix([[1, 2, 3],
+                   [4, 5, 6]], "float32"),
     requires_grad=True
 )
 
-grad = create_matrix(
-    [[1, 2, 3], [4, 5, 6]],
-    format='float32'
+b = Tensor(
+    create_vector([10, 20, 30], "float32"),
+    requires_grad=True
 )
 
-result = unbroadcast(grad, (3,))
+z = x * b
+z.backward()
 
-print(result)
-print(result.shape)
+print("x.grad:")
+print(x.grad)
+
+print("b.grad:")
+print(b.grad)

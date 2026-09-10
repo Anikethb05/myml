@@ -7,7 +7,7 @@ class Tensor:
         self.op=op
         self.parents=parents
         self.requires_grad=requires_grad
-        self.grad=0
+        self.grad=zeros(get_shape(data), get_dtype(data))
 
     def __add__(self,other):
         if not isinstance(other, Tensor):
@@ -89,9 +89,9 @@ class Tensor:
                 case 'mul':
                         left, right=node.parents
                         if left.requires_grad:
-                            left.grad+=node.grad*right.data
+                            left.grad+=unbroadcast(node.grad*right.data,get_shape(left.data))
                         if right.requires_grad:
-                            right.grad+=node.grad*left.data
+                            right.grad+=unbroadcast(node.grad*left.data,get_shape(right.data))
 
                         # left.backward()
                         # right.backward()
@@ -99,9 +99,9 @@ class Tensor:
                 case 'add':
                         left,right=node.parents
                         if left.requires_grad:
-                            left.grad+=node.grad
+                            left.grad+=unbroadcast(node.grad,get_shape(left.data))
                         if right.requires_grad:
-                            right.grad+=node.grad
+                            right.grad+=unbroadcast(node.grad,get_shape(right.data))
 
                         # left.backward()
                         # right.backward()
@@ -109,9 +109,9 @@ class Tensor:
                 case 'sub':
                         left,right=node.parents
                         if left.requires_grad:
-                            left.grad+=node.grad
+                            left.grad+=unbroadcast(node.grad,get_shape(left.data))
                         if right.requires_grad:
-                            right.grad-=node.grad
+                            right.grad-=unbroadcast(node.grad,get_shape(right.data))
 
                         # left.backward()
                         # right.backward()
@@ -119,9 +119,9 @@ class Tensor:
                 case 'div':
                         left,right=node.parents
                         if left.requires_grad:
-                            left.grad+=node.grad*(1/right.data)
+                            left.grad+=unbroadcast(node.grad*(1/right.data),get_shape(left.data))
                         if right.requires_grad:
-                            right.grad-=node.grad*(left.data/right.data**2)
+                            right.grad-=unbroadcast(node.grad*(left.data/right.data**2),get_shape(right.data))
 
                         # left.backward()
                         # right.backward()
