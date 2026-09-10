@@ -175,10 +175,14 @@ class Tensor:
                                 left.grad+=multiply(node.grad,ones(get_shape(left.data),get_dtype(left.data)))
 
                             else:
-                                l=list(get_shape(node.grad))
-                                l.insert(axis,1)
-                                new_shape=tuple(l)
-                                grad=reshape(node.grad,new_shape)
+                                if keepdims:
+                                    grad=node.grad
+                                else:
+                                    l=list(get_shape(node.grad))
+                                    l.insert(axis,1)
+                                    new_shape=tuple(l)
+                                    grad=reshape(node.grad,new_shape)
+                                    
                                 left.grad+=multiply(grad,ones(get_shape(left.data),get_dtype(left.data)))
 
 
