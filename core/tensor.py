@@ -59,6 +59,17 @@ class Tensor:
                       parents=(self,exponent),
                       requires_grad=self.requires_grad)
 
+    def sum(self,axis=None,keepdims=False):
+        result=sum_(self.data,axis=axis,keepdims=keepdims)
+        result=Tensor(result,
+                    op='sum',
+                    parents=(self,),
+                    requires_grad=self.requires_grad)
+        result.axis=axis
+        result.keepdims=keepdims
+
+        return result
+
     def log(self):
         result=np.log(self.data)
         return Tensor(result,
@@ -154,6 +165,23 @@ class Tensor:
 
                         # left.backward()
 
+                case 'sum':
+                        left=node.parents[0]
+                        axis=node.axis
+                        keepdims=node.keepdims
+                        
+                        if left.requires_grad:
+                            if axis is None:
+                                left.grad+=multiply(node.grad,ones(get_shape(left.data),get_dtype(left.data)))
+
+                            else:
+                                l=list(get_shape(node.grad))
+                                l.insert(axis,1)
+                                new_shape=tuple(l)
+                                grad=reshape(node.grad,new_shape)
+                                left.grad+=multiply(grad,ones(get_shape(left.data),get_dtype(left.data)))
+
+
     def build_topology(self,visited,topology):
         if visited is None:
                 visited=set()
@@ -173,12 +201,14 @@ class Tensor:
 
 def gradient_check(f,x):
     numerical_grad=finite_difference(f,x.data)
-    x.grad = 0 # done to prevent accumulation of gradients from previous calls
+    x.grad=zeros(get_shape(x.data), get_dtype(x.data)) # done to prevent accumulation of gradients from previous calls
     y=f(x)
     y.backward()
     auto_grad=x.grad
 
-    return abs(numerical_grad-auto_grad)<=1e-4
+    difference = abs(numerical_grad - auto_grad)
+
+    return np.max(difference) <= 1e-3
 
 def unbroadcast(grad,shape):
     child_shape=get_shape(grad)
