@@ -341,3 +341,140 @@ print(np.array([
     [6, 8]
 ], dtype=np.float32))
 print()
+
+print("===== RESHAPE TEST =====")
+
+x = Tensor(
+    create_matrix([
+        [1,2,3],
+        [4,5,6]
+    ],"float32"),
+    requires_grad=True
+)
+
+z = x.reshape((3,2))
+loss = z.sum()
+
+loss.backward()
+
+print(x.grad)
+
+print("===== TRANSPOSE =====")
+
+x = Tensor(
+    create_matrix([
+        [1,2,3],
+        [4,5,6]
+    ], "float32"),
+    requires_grad=True
+)
+
+z = x.transpose()
+loss = z.sum()
+
+loss.backward()
+
+print(x.grad)
+
+print("===== MEAN =====")
+
+# axis=None
+x = Tensor(
+    create_matrix([[1,2,3],[4,5,6]], "float32"),
+    requires_grad=True
+)
+
+y = x.mean()
+y.backward()
+
+print("axis=None")
+print(y.data)
+print(x.grad)
+
+x.grad = zeros(get_shape(x.data), get_dtype(x.data))
+
+y = x.mean(axis=0)
+y = y.sum()
+y.backward()
+
+print("axis=0")
+print(x.grad)
+
+x.grad = zeros(get_shape(x.data), get_dtype(x.data))
+
+y = x.mean(axis=1)
+y = y.sum()
+y.backward()
+
+print("axis=1")
+print(x.grad)
+
+x.grad = zeros(get_shape(x.data), get_dtype(x.data))
+
+y = x.mean(axis=0, keepdims=True)
+y = y.sum()
+y.backward()
+
+print("axis=0, keepdims=True")
+print(y.data)
+print(x.grad)
+
+print("===== SQRT =====")
+x = Tensor(
+    create_vector([1, 4, 9], "float32"),
+    requires_grad=True
+)
+
+y = x.sqrt().sum()
+y.backward()
+
+print(y.data)
+print(x.grad)
+
+print("===== ABS =====")
+x = Tensor(
+    create_vector([-3, -1, 0, 2, 5], "float32"),
+    requires_grad=True
+)
+
+y = x.abs().sum()
+y.backward()
+
+print(y.data)
+print(x.grad)
+
+print("===== MAXIMUM =====")
+x = Tensor(
+    create_vector([2, 5, 3], "float32"),
+    requires_grad=True
+)
+
+y = Tensor(
+    create_vector([4, 1, 3], "float32"),
+    requires_grad=True
+)
+
+z = x.maximum(y).sum()
+z.backward()
+
+print(z.data)
+print(x.grad)
+print(y.grad)
+
+print("===== MINIMUM =====")
+x = Tensor(
+    create_vector([2, 5, 3], "float32"),
+    requires_grad=True
+)
+
+y = Tensor(
+    create_vector([4, 1, 3], "float32"),
+    requires_grad=True
+)
+
+z = x.minimum(y).sum()
+z.backward()
+
+print(z.data)
+print(x.grad)
+print(y.grad)
